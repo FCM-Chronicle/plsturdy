@@ -39,6 +39,7 @@ export function ItemIcon({ type, className = 'w-5 h-5' }: ItemIconProps) {
       alt=""
       aria-hidden="true"
       draggable={false}
+      decoding="async"
       className={`${className} object-contain select-none pointer-events-none scale-110`}
     />
   );

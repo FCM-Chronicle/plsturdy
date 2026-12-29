@@ -1,8 +1,12 @@
-import { useMemo } from 'react';
-import { Activity, BookOpen, Flame, Video } from 'lucide-react';
-import type { DailyRecord, SubjectTask } from '../../types';
+import { useMemo, useState } from 'react';
+import { Activity, BookOpen, Flame, Share2, Swords, Trophy, Video } from 'lucide-react';
+import type { DailyRecord, RpgState, SubjectTask } from '../../types';
 import { calculateOverallAcwr } from '../../utils/overloadFormula';
+import { ENEMY_DEFS } from '../../utils/rpgData';
+import { getRankTier } from '../../utils/rpgEngine';
+import { generateAndShareRpgCard } from '../../utils/shareCard';
 import { GAME_ASSETS } from '../common/ItemIcon';
+import { RPG_ASSETS } from '../rpg/RpgVisual';
 import { WeeklyChart } from './WeeklyChart';
 import { Heatmap } from './Heatmap';
 
@@ -10,9 +14,13 @@ interface StatsViewProps {
   subjects: SubjectTask[];
   records: Record<string, DailyRecord>;
   businessDate: string;
+  rpg: RpgState;
+  coins: number;
+  onToast: (message: string) => void;
 }
 
-export function StatsView({ subjects, records, businessDate }: StatsViewProps) {
+export function StatsView({ subjects, records, businessDate, rpg, coins, onToast }: StatsViewProps) {
+  const [sharing, setSharing] = useState(false);
   const overallStreak = useMemo(
     () => (subjects.length > 0 ? Math.min(...subjects.map((s) => s.currentStreak)) : 0),
     [subjects],
@@ -51,8 +59,99 @@ export function StatsView({ subjects, records, businessDate }: StatsViewProps) {
     },
   }[acwr.status];
 
+  const rankTier = getRankTier(rpg.level);
+  const bossDefs = useMemo(() => ENEMY_DEFS.filter((e) => e.tier === 'boss'), []);
+
+  const handleShareCard = async () => {
+    setSharing(true);
+    const res = await generateAndShareRpgCard({
+      rpg,
+      coins,
+      overallStreak,
+      businessDate,
+    });
+    setSharing(false);
+    if (res === 'shared') onToast('랭커 카드를 공유했습니다!');
+    else if (res === 'downloaded') onToast('랭커 카드 이미지가 저장되었습니다!');
+    else onToast('이미지 생성에 실패했습니다.');
+  };
+
   return (
     <div className="space-y-4">
+      {/* RPG 모험 기록 & 랭커 카드 공유 */}
+      <section className="surface-card rounded-[24px] p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[var(--accent)]">
+              <Swords className="w-3.5 h-3.5" strokeWidth={2.2} />
+              아케인 웨이브 RPG 기록
+            </div>
+            <h3 className="mt-0.5 text-[17px] font-bold text-[var(--label-primary)]">
+              Lv.{rpg.level} {rankTier.title}
+            </h3>
+          </div>
+          <button
+            type="button"
+            disabled={sharing}
+            onClick={handleShareCard}
+            className="btn-press hover-accent h-9 px-3.5 rounded-full bg-[var(--accent)] text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+          >
+            <Share2 className="w-3.5 h-3.5" strokeWidth={2.2} />
+            {sharing ? '생성 중...' : '랭커 카드 공유'}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="surface-inset rounded-[14px] py-2.5">
+            <div className="text-[10.5px] font-semibold text-[var(--label-secondary)]">최고 웨이브</div>
+            <div className="mt-0.5 text-[16px] font-bold text-[var(--label-primary)] tabular-nums">
+              W-{rpg.highestWave}
+            </div>
+          </div>
+          <div className="surface-inset rounded-[14px] py-2.5">
+            <div className="text-[10.5px] font-semibold text-[var(--label-secondary)]">총 적 처치</div>
+            <div className="mt-0.5 text-[16px] font-bold text-[var(--label-primary)] tabular-nums">
+              {rpg.totalKills}
+            </div>
+          </div>
+          <div className="surface-inset rounded-[14px] py-2.5">
+            <div className="text-[10.5px] font-semibold text-[var(--label-secondary)]">보스 처치</div>
+            <div className="mt-0.5 text-[16px] font-bold text-[var(--system-orange)] tabular-nums">
+              {Object.values(rpg.bossKills).reduce((a, b) => a + b, 0)}회
+            </div>
+          </div>
+        </div>
+
+        {/* 보스 도감 */}
+        <div className="grid grid-cols-3 gap-2">
+          {bossDefs.map((boss) => {
+            const kills = rpg.bossKills[boss.id] ?? 0;
+            return (
+              <div
+                key={boss.id}
+                className="surface-inset rounded-[14px] p-2 flex flex-col items-center text-center gap-1"
+              >
+                <img
+                  src={RPG_ASSETS[boss.iconKey]}
+                  alt={boss.name}
+                  draggable={false}
+                  className={`w-12 h-12 object-contain select-none pointer-events-none ${
+                    kills > 0 ? 'opacity-100' : 'opacity-35 grayscale'
+                  }`}
+                />
+                <span className="text-[11px] font-bold text-[var(--label-primary)] truncate w-full">
+                  {boss.name}
+                </span>
+                <span className="text-[10px] font-semibold text-[var(--label-secondary)] tabular-nums inline-flex items-center gap-0.5">
+                  <Trophy className="w-2.5 h-2.5 text-[var(--system-orange)]" />
+                  {kills > 0 ? `${kills}회 처치` : '미처치'}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       {/* 핵심 지표 카드 */}
       <section className="grid grid-cols-2 gap-3">
         <div className="surface-card rounded-[24px] p-4 flex items-center justify-between gap-2">

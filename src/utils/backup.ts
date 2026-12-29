@@ -1,13 +1,26 @@
+import { isValidHexColor } from './timerColors';
+import { createInitialRpgState, spawnEnemyForWave } from './rpgEngine';
+import { ALL_ENCHANT_IDS, ALL_MATERIAL_TYPES, ALL_RUN_BUFF_IDS, ENEMY_MAP, EQUIPMENT_MAP, MAX_EQUIPMENT_LEVEL } from './rpgData';
 import {
   ALL_ITEM_TYPES,
   CURRENT_SCHEMA_VERSION,
+  MAX_TIMER_SUBJECTS,
   type AppSettings,
   type DailyRecord,
+  type EnchantId,
   type GrowthRate,
   type ItemType,
+  type MaterialType,
+  type OwnedEquipment,
   type PlsSturdyState,
   type RewardHistory,
+  type RpgState,
+  type RunBuffId,
+  type ScheduleBlock,
+  type StudySession,
+  type ActiveStudyTimer,
   type SubjectTask,
+  type TimerSubject,
 } from '../types';
 
 export interface ValidationResult {
@@ -117,6 +130,9 @@ export function validateAndMigrateState(raw: unknown): ValidationResult {
         subjectId: e.subjectId as string,
         targetAmount: Math.floor(e.targetAmount as number),
         completedAmount: isNonNegativeFinite(e.completedAmount) ? Math.floor(e.completedAmount) : 0,
+        ...(isNonNegativeFinite(e.maxAwardedAmount)
+          ? { maxAwardedAmount: Math.floor(e.maxAwardedAmount) }
+          : {}),
         isCompleted: Boolean(e.isCompleted),
         ...(e.isShielded ? { isShielded: true } : {}),
         ...(e.isDeferred ? { isDeferred: true } : {}),
@@ -186,6 +202,109 @@ export function validateAndMigrateState(raw: unknown): ValidationResult {
     }
   }
 
+  const scheduleBlocks: ScheduleBlock[] = Array.isArray(raw.scheduleBlocks)
+    ? raw.scheduleBlocks
+        .filter(isPlainObject)
+        .filter(
+          (b) =>
+            typeof b.id === 'string' &&
+            b.id.trim().length > 0 &&
+            typeof b.title === 'string' &&
+            b.title.trim().length > 0 &&
+            typeof b.startTime === 'string' &&
+            /^\d{2}:\d{2}$/.test(b.startTime) &&
+            typeof b.endTime === 'string' &&
+            /^\d{2}:\d{2}$/.test(b.endTime),
+        )
+        .map((b) => ({
+          id: b.id as string,
+          title: (b.title as string).trim(),
+          ...(typeof b.subjectId === 'string' && b.subjectId.trim() ? { subjectId: b.subjectId.trim() } : {}),
+          startTime: b.startTime as string,
+          endTime: b.endTime as string,
+          ...(typeof b.dayOfWeek === 'number' && Number.isInteger(b.dayOfWeek) && b.dayOfWeek >= 0 && b.dayOfWeek <= 6
+            ? { dayOfWeek: b.dayOfWeek }
+            : {}),
+        }))
+        .sort((a, b) => a.startTime.localeCompare(b.startTime))
+    : [];
+
+  const timerSubjects: TimerSubject[] = Array.isArray(raw.timerSubjects)
+    ? raw.timerSubjects
+        .filter(isPlainObject)
+        .filter((s) => typeof s.id === 'string' && s.id.trim().length > 0 && typeof s.name === 'string' && s.name.trim().length > 0)
+        .slice(0, MAX_TIMER_SUBJECTS)
+        .map((s) => ({
+          id: (s.id as string).trim(),
+          name: (s.name as string).trim(),
+          ...(isValidHexColor(s.color) ? { color: s.color } : {}),
+        }))
+    : [];
+
+  const timerPinnedSubjectIds: string[] = Array.isArray(raw.timerPinnedSubjectIds)
+    ? Array.from(new Set(raw.timerPinnedSubjectIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)))
+    : [];
+
+  let activeTimer: ActiveStudyTimer | null = null;
+  if (isPlainObject(raw.activeTimer)) {
+    const t = raw.activeTimer;
+    if (
+      typeof t.subjectId === 'string' &&
+      t.subjectId.trim().length > 0 &&
+      typeof t.businessDate === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(t.businessDate)
+    ) {
+      activeTimer = {
+        subjectId: t.subjectId.trim(),
+        startedAt: typeof t.startedAt === 'number' && Number.isFinite(t.startedAt) && t.startedAt > 0 ? t.startedAt : null,
+        accumulatedSeconds: isNonNegativeFinite(t.accumulatedSeconds) ? Math.floor(t.accumulatedSeconds) : 0,
+        businessDate: t.businessDate,
+        ...(typeof t.speedMultiplier === 'number' && t.speedMultiplier > 1
+          ? { speedMultiplier: t.speedMultiplier }
+          : {}),
+      };
+    }
+  }
+
+  const studySecondsByDate: Record<string, Record<string, number>> = {};
+  if (isPlainObject(raw.studySecondsByDate)) {
+    for (const [dateKey, subjectMap] of Object.entries(raw.studySecondsByDate)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !isPlainObject(subjectMap)) continue;
+      const cleanMap: Record<string, number> = {};
+      for (const [sid, secs] of Object.entries(subjectMap)) {
+        if (isNonNegativeFinite(secs) && secs > 0) cleanMap[sid] = Math.floor(secs);
+      }
+      if (Object.keys(cleanMap).length > 0) studySecondsByDate[dateKey] = cleanMap;
+    }
+  }
+
+  const studySessions: StudySession[] = Array.isArray(raw.studySessions)
+    ? raw.studySessions
+        .filter(isPlainObject)
+        .filter(
+          (s) =>
+            typeof s.id === 'string' &&
+            typeof s.subjectId === 'string' &&
+            typeof s.businessDate === 'string' &&
+            /^\d{4}-\d{2}-\d{2}$/.test(s.businessDate) &&
+            isNonNegativeFinite(s.durationSeconds) &&
+            s.durationSeconds > 0,
+        )
+        .slice(0, 200)
+        .map((s) => ({
+          id: s.id as string,
+          subjectId: s.subjectId as string,
+          ...(typeof s.subjectName === 'string' && s.subjectName.trim()
+            ? { subjectName: s.subjectName.trim() }
+            : {}),
+          businessDate: s.businessDate as string,
+          durationSeconds: Math.floor(s.durationSeconds as number),
+          endedAt: typeof s.endedAt === 'string' ? s.endedAt : new Date().toISOString(),
+        }))
+    : [];
+
+  const rpg = validateRpgState(raw.rpg);
+
   return {
     valid: true,
     state: {
@@ -205,8 +324,150 @@ export function validateAndMigrateState(raw: unknown): ValidationResult {
         ? raw.claimedQuestIds.filter((k): k is string => typeof k === 'string')
         : [],
       coins: isNonNegativeFinite(raw.coins) ? Math.floor(raw.coins) : 0,
+      scheduleBlocks,
+      timerSubjects,
+      timerPinnedSubjectIds,
+      activeTimer,
+      studySecondsByDate,
+      studySessions,
       lastProcessedDate: typeof raw.lastProcessedDate === 'string' ? raw.lastProcessedDate : null,
+      rpg,
     },
+  };
+}
+
+function validateRpgState(raw: unknown): RpgState {
+  const fallback = createInitialRpgState();
+  if (!isPlainObject(raw)) return fallback;
+
+  const wave = isNonNegativeFinite(raw.wave) && raw.wave >= 1 ? Math.floor(raw.wave) : 1;
+  const highestWave = Math.max(
+    wave,
+    isNonNegativeFinite(raw.highestWave) && raw.highestWave >= 1 ? Math.floor(raw.highestWave) : 1,
+  );
+  const checkpointWave =
+    isNonNegativeFinite(raw.checkpointWave) && raw.checkpointWave >= 1
+      ? Math.floor(raw.checkpointWave)
+      : 1;
+
+  const materials: Record<MaterialType, number> = {
+    iron_shard: 0,
+    sapphire_shard: 0,
+    ancient_core: 0,
+    arcane_dust: 0,
+  };
+  if (isPlainObject(raw.materials)) {
+    for (const mat of ALL_MATERIAL_TYPES) {
+      if (isNonNegativeFinite(raw.materials[mat])) {
+        materials[mat] = Math.floor(raw.materials[mat] as number);
+      }
+    }
+  } else {
+    materials.iron_shard = fallback.materials.iron_shard;
+  }
+
+  const ownedEquipment: Record<string, OwnedEquipment> = {};
+  if (isPlainObject(raw.ownedEquipment)) {
+    for (const [id, val] of Object.entries(raw.ownedEquipment)) {
+      if (!EQUIPMENT_MAP[id] || !isPlainObject(val)) continue;
+      const lv = isNonNegativeFinite(val.level)
+        ? Math.min(MAX_EQUIPMENT_LEVEL, Math.floor(val.level))
+        : 0;
+      let enchant: { id: EnchantId; level: number } | undefined;
+      if (
+        isPlainObject(val.enchant) &&
+        typeof val.enchant.id === 'string' &&
+        ALL_ENCHANT_IDS.includes(val.enchant.id as EnchantId)
+      ) {
+        const eLv = isNonNegativeFinite(val.enchant.level)
+          ? Math.max(1, Math.min(5, Math.floor(val.enchant.level)))
+          : 1;
+        enchant = { id: val.enchant.id as EnchantId, level: eLv };
+      }
+      ownedEquipment[id] = { id, level: lv, ...(enchant ? { enchant } : {}) };
+    }
+  }
+  if (Object.keys(ownedEquipment).length === 0) {
+    ownedEquipment.wpn_iron_blade = { id: 'wpn_iron_blade', level: 0 };
+  }
+
+  const rawEquipped = isPlainObject(raw.equipped) ? raw.equipped : {};
+  const pickEquipped = (slot: 'weapon' | 'armor' | 'relic'): string | null => {
+    const id = rawEquipped[slot];
+    if (typeof id === 'string' && ownedEquipment[id] && EQUIPMENT_MAP[id]?.slot === slot) {
+      return id;
+    }
+    return null;
+  };
+
+  let enemy = spawnEnemyForWave(wave, false);
+  if (isPlainObject(raw.enemy) && typeof raw.enemy.defId === 'string' && ENEMY_MAP[raw.enemy.defId]) {
+    const eMax = isNonNegativeFinite(raw.enemy.maxHp) && raw.enemy.maxHp >= 1 ? Math.floor(raw.enemy.maxHp) : enemy.maxHp;
+    const eCur = isNonNegativeFinite(raw.enemy.currentHp) ? Math.min(eMax, Math.max(1, Math.floor(raw.enemy.currentHp))) : eMax;
+    enemy = {
+      defId: raw.enemy.defId,
+      wave,
+      maxHp: eMax,
+      currentHp: eCur,
+      isBoss: Boolean(raw.enemy.isBoss),
+      isElite: Boolean(raw.enemy.isElite),
+      ...(raw.enemy.weakenedByRetry ? { weakenedByRetry: true } : {}),
+    };
+  }
+
+  const activeBuffs: RunBuffId[] = Array.isArray(raw.activeBuffs)
+    ? Array.from(
+        new Set(
+          raw.activeBuffs.filter((b): b is RunBuffId =>
+            typeof b === 'string' && ALL_RUN_BUFF_IDS.includes(b as RunBuffId),
+          ),
+        ),
+      )
+    : [];
+
+  const bossKills: Record<string, number> = {};
+  if (isPlainObject(raw.bossKills)) {
+    for (const [k, v] of Object.entries(raw.bossKills)) {
+      if (isNonNegativeFinite(v) && v > 0) bossKills[k] = Math.floor(v);
+    }
+  }
+
+  const unlockedBlueprints = Array.isArray(raw.unlockedBlueprints)
+    ? Array.from(new Set(raw.unlockedBlueprints.filter((id): id is string => typeof id === 'string' && Boolean(EQUIPMENT_MAP[id]))))
+    : [];
+
+  const maxHp = isNonNegativeFinite(raw.maxHp) && raw.maxHp >= 50 ? Math.floor(raw.maxHp) : 100;
+  const hp = isNonNegativeFinite(raw.hp) ? Math.min(maxHp, Math.max(1, Math.floor(raw.hp))) : maxHp;
+
+  return {
+    level: isNonNegativeFinite(raw.level) && raw.level >= 1 ? Math.floor(raw.level) : 1,
+    xp: isNonNegativeFinite(raw.xp) ? Math.floor(raw.xp) : 0,
+    hp,
+    maxHp,
+    wave,
+    highestWave,
+    checkpointWave,
+    consecutiveFailsOnWave: isNonNegativeFinite(raw.consecutiveFailsOnWave) ? Math.floor(raw.consecutiveFailsOnWave) : 0,
+    totalKills: isNonNegativeFinite(raw.totalKills) ? Math.floor(raw.totalKills) : 0,
+    bossKills,
+    enemy,
+    activeBuffs,
+    pendingRewards: Array.isArray(raw.pendingRewards) ? (raw.pendingRewards.slice(0, 10) as RpgState['pendingRewards']) : [],
+    materials,
+    hpPotions: isNonNegativeFinite(raw.hpPotions) ? Math.floor(raw.hpPotions) : 1,
+    ownedEquipment,
+    equipped: {
+      weapon: pickEquipped('weapon'),
+      armor: pickEquipped('armor'),
+      relic: pickEquipped('relic'),
+    },
+    unlockedBlueprints,
+    gachaPityRare: isNonNegativeFinite(raw.gachaPityRare) ? Math.min(9, Math.floor(raw.gachaPityRare)) : 0,
+    gachaPityLegendary: isNonNegativeFinite(raw.gachaPityLegendary) ? Math.min(49, Math.floor(raw.gachaPityLegendary)) : 0,
+    totalGachaPulls: isNonNegativeFinite(raw.totalGachaPulls) ? Math.floor(raw.totalGachaPulls) : 0,
+    timerAttackRemainderSec: isNonNegativeFinite(raw.timerAttackRemainderSec) ? Math.floor(raw.timerAttackRemainderSec) : 0,
+    rulebookSeen: Boolean(raw.rulebookSeen),
+    ...(typeof raw.lastBattleLog === 'string' ? { lastBattleLog: raw.lastBattleLog } : {}),
   };
 }
 

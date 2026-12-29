@@ -14,7 +14,7 @@ import {
 import './GlassSurface.css';
 const MAX_PIECES = 16;
 const MAX_ITEMS = 8;
-const MAX_PIXELS = 8.4e6;
+const MAX_PIXELS = 1.5e6;
 const UNIT = [1, 0, 0, 1];
 const PACES = [1, 2, 3, 4];
 
@@ -3699,7 +3699,7 @@ const notice = (page, nodes, { hover = false, light = false } = {}) => {
   const elements = new Set();
   for (const node of nodes) {
     const element = node instanceof Element ? node : node instanceof Node ? node.parentElement : null;
-    if (element && !inStage(element)) elements.add(element);
+    if (element && !inStage(element) && !element.closest?.('[data-glass-ignore]')) elements.add(element);
   }
   if (!elements.size) return;
   const around = [...elements];
@@ -3875,7 +3875,7 @@ const scan = (page, now) => {
     version: page.version + 1,
     stale: false,
     doubt: false,
-    moving: true,
+    moving: false,
     seen: now
   });
   if (page.version % 50 === 0) {
@@ -4583,7 +4583,7 @@ const update = (stage, now) => {
   let busy = false;
   if (engine.steady) tunePace(now, now - engine.time);
   engine.time = now;
-  engine.dpr = Math.min(window.devicePixelRatio || 1, 3);
+  engine.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   engine.turns.clear();
   engine.resting = performance.now() < engine.due;
   engine.spent = 0;
@@ -4718,10 +4718,11 @@ const watchDrift = () => {
     for (const page of engine.pages.values()) {
       const shown = [...page.sheets].filter(sheet => sheet.visible);
       if (shown.some(sheet => sheet.body)) {
-        page.moving = true;
         const movers = animated(page);
-        forget(page, movers);
-        due ||= page.doubt || movers.some(node => matters(page, node));
+        if (movers.length) {
+          forget(page, movers);
+          due ||= movers.some(node => matters(page, node));
+        }
       }
       for (const sheet of shown) {
         const { left, top, width, height } = sheet.host.getBoundingClientRect();
@@ -4731,7 +4732,7 @@ const watchDrift = () => {
       }
     }
     if (due) wake();
-  }, 240);
+  }, 600);
   return () => clearInterval(beat);
 };
 

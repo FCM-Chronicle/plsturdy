@@ -153,6 +153,30 @@ export function TodayView({
     [onUseDefer, onToast],
   );
 
+  const handleActivateBooster = useCallback(() => {
+    const res = onActivateBooster();
+    onToast(res.message);
+  }, [onActivateBooster, onToast]);
+
+  const handleCloseForm = useCallback(() => {
+    setAddSheetOpen(false);
+    setEditingSubject(null);
+  }, []);
+
+  const handleSaveSubject = useCallback(
+    (input: SubjectInput) => {
+      if (editingSubject) {
+        onUpdateSubject(editingSubject.id, input);
+        onToast(`[${input.name}] 과목이 수정되었습니다.`);
+      } else {
+        onAddSubject(input);
+        onToast(`[${input.name}] 학습이 추가되었습니다.`);
+      }
+      setEditingSubject(null);
+    },
+    [editingSubject, onAddSubject, onUpdateSubject, onToast],
+  );
+
   const alreadyClaimedAll =
     todayRecord.chestClaimCount >= maxChestsToday ||
     (todayRecord.chestClaimCount === 0 && lastChestClaimedDate === businessDate);
@@ -227,6 +251,7 @@ export function TodayView({
               alt=""
               aria-hidden="true"
               draggable={false}
+              decoding="async"
               className={`w-7 h-7 object-contain select-none pointer-events-none shrink-0 ${canClaimChest ? 'opacity-100' : 'opacity-45 grayscale-[45%]'
                 }`}
             />
@@ -242,10 +267,7 @@ export function TodayView({
           {inventory.double_booster > 0 && !pendingDoubleBooster && (
             <button
               type="button"
-              onClick={() => {
-                const res = onActivateBooster();
-                onToast(res.message);
-              }}
+              onClick={handleActivateBooster}
               className="btn-press h-12 px-4 rounded-[16px] bg-[var(--system-indigo-soft)] text-[var(--system-indigo)] flex items-center gap-2 text-[13px] font-semibold shrink-0"
               title="내일 더블 상자 챌린지 예약"
             >
@@ -347,20 +369,8 @@ export function TodayView({
       <SubjectFormModal
         open={addSheetOpen}
         editing={editingSubject}
-        onClose={() => {
-          setAddSheetOpen(false);
-          setEditingSubject(null);
-        }}
-        onSave={(input) => {
-          if (editingSubject) {
-            onUpdateSubject(editingSubject.id, input);
-            onToast(`[${input.name}] 과목이 수정되었습니다.`);
-          } else {
-            onAddSubject(input);
-            onToast(`[${input.name}] 학습이 추가되었습니다.`);
-          }
-          setEditingSubject(null);
-        }}
+        onClose={handleCloseForm}
+        onSave={handleSaveSubject}
       />
     </div>
   );

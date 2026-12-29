@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { ArrowRight, Gift, History, Layers, Sparkles, X } from 'lucide-react';
-import type { DailyRecord, ItemType, RewardHistory, SubjectTask } from '../../types';
+import { ArrowRight, Gift, Hammer, History, Layers, Package, ShoppingBag, Sparkles, X } from 'lucide-react';
+import type { DailyRecord, GachaPullItem, ItemType, RewardHistory, RpgState, SubjectTask } from '../../types';
 import { CHEST_DROP_TABLE } from '../../utils/chestRoller';
 import { ITEM_META } from '../../utils/itemMeta';
 import { GAME_ASSETS } from '../common/ItemIcon';
 import { ItemCard } from './ItemCard';
+import { ForgeSection } from '../rpg/ForgeSection';
+import { GachaShopSection } from '../rpg/GachaShopSection';
 
 interface InventoryViewProps {
   inventory: Record<ItemType, number>;
@@ -13,15 +15,24 @@ interface InventoryViewProps {
   subjects: SubjectTask[];
   todayRecord: DailyRecord;
   pendingDoubleBooster: boolean;
+  coins: number;
+  rpg: RpgState;
   onCraftShield: () => { ok: boolean; message: string };
   onUseShield: (subjectId: string) => { ok: boolean; message: string };
   onUseDefer: (subjectId: string) => { ok: boolean; message: string };
   onActivateBooster: () => { ok: boolean; message: string };
   onUseRealReward: (rewardName: string) => { ok: boolean; message: string };
+  onCraftEquipment: (eqId: string) => { ok: boolean; message: string };
+  onUpgradeEquipment: (eqId: string) => { ok: boolean; message: string };
+  onEnchantEquipment: (eqId: string) => { ok: boolean; message: string };
+  onEquipItem: (eqId: string) => { ok: boolean; message: string };
+  onPullGacha: (count: 1 | 10) => { ok: boolean; message: string; items?: GachaPullItem[] };
+  onBuyShopItem: (kind: 'potion' | 'shield_shard' | 'defer_ticket') => { ok: boolean; message: string };
   onToast: (message: string) => void;
 }
 
 type ModalMode = 'shield' | 'defer' | 'reward' | null;
+type InventorySubTab = 'bag' | 'forge' | 'shop';
 
 export function InventoryView({
   inventory,
@@ -30,14 +41,23 @@ export function InventoryView({
   subjects,
   todayRecord,
   pendingDoubleBooster,
+  coins,
+  rpg,
   onCraftShield,
   onUseShield,
   onUseDefer,
   onActivateBooster,
   onUseRealReward,
+  onCraftEquipment,
+  onUpgradeEquipment,
+  onEnchantEquipment,
+  onEquipItem,
+  onPullGacha,
+  onBuyShopItem,
   onToast,
 }: InventoryViewProps) {
   const [modalMode, setModalMode] = useState<ModalMode>(null);
+  const [subTab, setSubTab] = useState<InventorySubTab>('forge');
 
   const shardCount = inventory.shield_shard || 0;
   const canCraft = shardCount >= 3;
@@ -48,6 +68,58 @@ export function InventoryView({
 
   return (
     <div className="space-y-4">
+      {/* 상단 세그먼트 탭: 공방(제작·강화) | 상점·가챠 | 가방 */}
+      <div className="surface-card rounded-[20px] p-1.5 grid grid-cols-3 gap-1">
+        {(
+          [
+            { key: 'forge', label: '공방 · 강화', icon: Hammer },
+            { key: 'shop', label: '상점 · 가챠', icon: ShoppingBag },
+            { key: 'bag', label: '유틸 가방', icon: Package },
+          ] as const
+        ).map(({ key, label, icon: Icon }) => {
+          const active = subTab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setSubTab(key)}
+              className={`btn-press h-10 rounded-[14px] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer border-0 ${
+                active
+                  ? 'bg-[var(--accent)] text-white shadow-sm'
+                  : 'bg-transparent text-[var(--label-secondary)] hover:bg-[var(--surface-secondary)]'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" strokeWidth={2.2} />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      {subTab === 'forge' && (
+        <ForgeSection
+          rpg={rpg}
+          coins={coins}
+          onCraft={onCraftEquipment}
+          onUpgrade={onUpgradeEquipment}
+          onEnchant={onEnchantEquipment}
+          onEquip={onEquipItem}
+          onToast={onToast}
+        />
+      )}
+
+      {subTab === 'shop' && (
+        <GachaShopSection
+          rpg={rpg}
+          coins={coins}
+          onPullGacha={onPullGacha}
+          onBuyShopItem={onBuyShopItem}
+          onToast={onToast}
+        />
+      )}
+
+      {subTab === 'bag' && (
+        <>
       {/* 파편 합체 카드 */}
       <section className="surface-card rounded-[24px] p-5">
         <div className="flex items-start justify-between gap-3">
@@ -233,6 +305,8 @@ export function InventoryView({
           </div>
         )}
       </section>
+        </>
+      )}
 
       {/* 아이템 대상 선택 모달 */}
       {modalMode && (

@@ -1,5 +1,5 @@
 import { memo, useCallback } from 'react';
-import { BarChart3, CalendarRange, CheckCircle2, Package, Plus } from 'lucide-react';
+import { BarChart3, CalendarRange, CheckCircle2, Package, Plus, Swords } from 'lucide-react';
 import type { TabKey } from '../../types';
 import GlassSurface, { GlassLens } from '../common/GlassSurface';
 
@@ -9,11 +9,14 @@ interface FloatingTabBarProps {
   onAddClick: () => void;
   inventoryCount: number;
   chestReady: boolean;
+  timerRunning?: boolean;
+  pendingRpgRewards?: number;
 }
 
 const TABS: Array<{ key: TabKey; label: string; icon: typeof CheckCircle2 }> = [
   { key: 'today', label: '오늘', icon: CheckCircle2 },
   { key: 'plan', label: '계획', icon: CalendarRange },
+  { key: 'battle', label: '전투', icon: Swords },
   { key: 'inventory', label: '아이템', icon: Package },
   { key: 'stats', label: '기록', icon: BarChart3 },
 ];
@@ -24,10 +27,12 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   onAddClick,
   inventoryCount,
   chestReady,
+  timerRunning = false,
+  pendingRpgRewards = 0,
 }: FloatingTabBarProps) {
   const activeIndex = Math.max(
     0,
-    TABS.findIndex((t) => t.key === activeTab)
+    TABS.findIndex((t) => t.key === activeTab),
   );
 
   const handleLensChange = useCallback(
@@ -35,16 +40,17 @@ export const FloatingTabBar = memo(function FloatingTabBar({
       const next = TABS[index];
       if (next) onChangeTab(next.key);
     },
-    [onChangeTab]
+    [onChangeTab],
   );
 
   const renderTabItems = (selectedLayer: boolean) => (
     <div className="flex w-full h-[54px] px-1 items-center">
       {TABS.map(({ key, label, icon: Icon }) => {
         const active = activeTab === key;
-        const badgeColor = active || selectedLayer
-          ? 'bg-[var(--accent)] text-white'
-          : 'bg-[var(--label-primary)] text-[var(--surface-elevated)]';
+        const badgeColor =
+          active || selectedLayer
+            ? 'bg-[var(--accent)] text-white'
+            : 'bg-[var(--label-primary)] text-[var(--surface-elevated)]';
 
         const inner = (
           <>
@@ -56,6 +62,16 @@ export const FloatingTabBar = memo(function FloatingTabBar({
               {key === 'today' && chestReady && !active && (
                 <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-[var(--system-orange)] ring-2 ring-white" />
               )}
+              {key === 'plan' && timerRunning && !active && (
+                <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-[var(--system-green)] ring-2 ring-white" />
+              )}
+              {key === 'battle' && pendingRpgRewards > 0 && (
+                <span
+                  className={`absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full text-[10px] font-bold flex items-center justify-center tabular-nums bg-[var(--system-orange)] text-white`}
+                >
+                  {pendingRpgRewards > 9 ? '9+' : pendingRpgRewards}
+                </span>
+              )}
               {key === 'inventory' && inventoryCount > 0 && (
                 <span
                   className={`absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full text-[10px] font-bold flex items-center justify-center tabular-nums ${badgeColor}`}
@@ -64,7 +80,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
                 </span>
               )}
             </div>
-            <span className="text-[11px] font-semibold tracking-tight leading-none mt-0.5">
+            <span className="text-[10.5px] font-semibold tracking-tight leading-none mt-0.5 whitespace-nowrap">
               {label}
             </span>
           </>
@@ -109,22 +125,25 @@ export const FloatingTabBar = memo(function FloatingTabBar({
           tint="auto"
           tintOpacity={0.22}
           frost={4}
-          refraction={0.7}
-          depth={14}
+          refraction={0.9}
+          depth={16}
           dispersion={0}
-          shine={1.15}
-          shadow={0.5}
-          className="pointer-events-auto flex-1 min-w-0"
+          shine={1.2}
+          shadow={0.55}
+          adaptive={false}
+          intro={false}
+          followPointer={false}
+          className="pointer-events-auto flex-1 min-w-0 text-[var(--label-primary)]"
         >
           {renderTabItems(false)}
           <GlassLens
             control="tabs"
             value={activeIndex}
-          tint="auto"
-          onChange={handleLensChange}
-        >
-          {renderTabItems(true)}
-        </GlassLens>
+            tint="auto"
+            onChange={handleLensChange}
+          >
+            {renderTabItems(true)}
+          </GlassLens>
         </GlassSurface>
 
         <button

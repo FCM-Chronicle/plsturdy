@@ -86,16 +86,11 @@
 }
 
 .theme-transitioning,
-.theme-transitioning *,
-.theme-transitioning *::before,
-.theme-transitioning *::after {
+.theme-transitioning * {
   transition:
-    background-color 360ms cubic-bezier(0.23, 1, 0.32, 1),
-    color 320ms cubic-bezier(0.23, 1, 0.32, 1),
-    border-color 360ms cubic-bezier(0.23, 1, 0.32, 1),
-    box-shadow 360ms cubic-bezier(0.23, 1, 0.32, 1),
-    fill 320ms cubic-bezier(0.23, 1, 0.32, 1),
-    stroke 320ms cubic-bezier(0.23, 1, 0.32, 1) !important;
+    background-color 280ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 240ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 280ms cubic-bezier(0.23, 1, 0.32, 1) !important;
 }
 
 html,
@@ -111,17 +106,25 @@ body {
   line-height: 1.47;
   color: var(--label-primary);
   background-color: var(--bg-canvas);
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Fixed backdrop layer avoids scroll-triggered full-viewport repaint caused by background-attachment: fixed */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
     radial-gradient(at 14% 8%, rgb(125 211 252 / 0.55) 0px, transparent 52%),
     radial-gradient(at 88% 12%, rgb(165 180 252 / 0.55) 0px, transparent 48%),
     radial-gradient(at 78% 88%, rgb(110 231 183 / 0.42) 0px, transparent 46%),
     radial-gradient(at 18% 92%, rgb(224 231 255 / 0.65) 0px, transparent 55%);
-  background-attachment: fixed;
-  overflow-x: hidden;
-  position: relative;
 }
 
-:root[data-theme="dark"] body {
+:root[data-theme="dark"] body::before {
   background-image:
     radial-gradient(at 14% 8%, rgb(14 165 233 / 0.24) 0px, transparent 52%),
     radial-gradient(at 88% 12%, rgb(99 102 241 / 0.24) 0px, transparent 48%),
@@ -138,42 +141,46 @@ body {
 
 /* Tier 0: Solid readable baseline */
 .apple-glass {
-  background: rgb(28 28 32 / 0.94);
-  border: 0.5px solid rgb(255 255 255 / 0.14);
-  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.9);
+  border: 0.5px solid rgb(255 255 255 / 0.72);
 }
 
-/* Tier 1: Cross-browser Liquid Glass (low blur + high saturate + specular rim) */
+:root[data-theme="dark"] .apple-glass {
+  background: rgb(28 28 32 / 0.92);
+  border: 0.5px solid rgb(255 255 255 / 0.18);
+}
+
+/* Tier 1: GPU-composited Liquid Glass (low blur + high saturate + specular rim) */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .apple-glass {
     background: linear-gradient(
       180deg,
-      rgb(255 255 255 / 0.56) 0%,
-      rgb(255 255 255 / 0.40) 100%
+      rgb(255 255 255 / 0.64) 0%,
+      rgb(255 255 255 / 0.46) 100%
     );
-    -webkit-backdrop-filter: blur(10px) saturate(180%);
-    backdrop-filter: blur(10px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    backdrop-filter: blur(12px) saturate(180%);
     border: 0.5px solid rgb(255 255 255 / 0.78);
     box-shadow:
       inset 0 1.5px 0 rgb(255 255 255 / 0.92),
       inset 0 -0.5px 0 rgb(255 255 255 / 0.35),
       inset 0 0 0 0.5px rgb(255 255 255 / 0.42),
-      0 10px 30px rgb(0 0 0 / 0.10),
+      0 10px 28px rgb(0 0 0 / 0.10),
       0 2px 6px rgb(0 0 0 / 0.05);
   }
 
   :root[data-theme="dark"] .apple-glass {
       background: linear-gradient(
         180deg,
-        rgb(44 44 48 / 0.54) 0%,
-        rgb(24 24 28 / 0.44) 100%
+        rgb(44 44 48 / 0.62) 0%,
+        rgb(24 24 28 / 0.50) 100%
       );
       border: 0.5px solid rgb(255 255 255 / 0.24);
       box-shadow:
-        inset 0 1.5px 0 rgb(255 255 255 / 0.38),
+        inset 0 1.5px 0 rgb(255 255 255 / 0.34),
         inset 0 -0.5px 0 rgb(255 255 255 / 0.08),
         inset 0 0 0 0.5px rgb(255 255 255 / 0.14),
-        0 12px 32px rgb(0 0 0 / 0.42);
+        0 12px 30px rgb(0 0 0 / 0.42);
   }
 }
 
@@ -288,6 +295,36 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Seismograph roll-paper background & GPU-composited grid layer */
+.seismo-paper {
+  background-color: #fafcff;
+}
+
+:root[data-theme="dark"] .seismo-paper {
+  background-color: #131926;
+}
+
+.seismo-grid {
+  background-image:
+    linear-gradient(to right, rgb(148 163 184 / 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(148 163 184 / 0.16) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+:root[data-theme="dark"] .seismo-grid {
+  background-image:
+    linear-gradient(to right, rgb(148 163 184 / 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(148 163 184 / 0.11) 1px, transparent 1px);
+}
+
+.seismo-fade {
+  background: linear-gradient(to bottom, rgb(250 252 255 / 0) 0%, rgb(250 252 255 / 0.9) 100%);
+}
+
+:root[data-theme="dark"] .seismo-fade {
+  background: linear-gradient(to bottom, rgb(19 25 38 / 0) 0%, rgb(19 25 38 / 0.92) 100%);
+}
+
 /*
  * Apple Motion Keyframes
  * - Enter scale floor: 0.95 (never scale(0))
@@ -375,6 +412,291 @@ body {
   animation: chestShake 520ms var(--ease-apple-in-out);
 }
 
+/* RPG Battle & Progressive Upgrade Aura (+0 ~ +10) */
+@keyframes rpgEnemyFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-rpg-float {
+  animation: rpgEnemyFloat 3s ease-in-out infinite;
+}
+
+@keyframes rpgHitShake {
+  0%, 100% { transform: translateX(0) scale(1); }
+  20% { transform: translateX(-6px) scale(0.95); filter: brightness(1.45); }
+  45% { transform: translateX(5px) scale(1.03); }
+  70% { transform: translateX(-3px) scale(0.98); }
+}
+
+.animate-rpg-hit {
+  animation: rpgHitShake 360ms var(--ease-apple-out);
+}
+
+@keyframes rpgDamagePop {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.7); }
+  20% { opacity: 1; transform: translate(-50%, -6px) scale(1.08); }
+  75% { opacity: 1; transform: translate(-50%, -18px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -28px) scale(0.92); }
+}
+
+.animate-rpg-dmg {
+  animation: rpgDamagePop 1100ms var(--ease-apple-out) forwards;
+}
+
+@keyframes rpgSheenSweep {
+  0% { transform: translateX(-140%) skewX(-24deg); }
+  45%, 100% { transform: translateX(240%) skewX(-24deg); }
+}
+
+@keyframes rpgAuraGold {
+  0%, 100% {
+    filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.88))
+      drop-shadow(0 0 18px rgba(56, 189, 248, 0.65))
+      brightness(1.06)
+      saturate(1.12);
+  }
+  50% {
+    filter: drop-shadow(0 0 14px rgba(251, 191, 36, 1))
+      drop-shadow(0 0 28px rgba(56, 189, 248, 0.9))
+      brightness(1.18)
+      saturate(1.22);
+  }
+}
+
+@keyframes rpgAuraMythic {
+  0%, 100% {
+    filter: drop-shadow(0 0 10px rgba(251, 191, 36, 1))
+      drop-shadow(0 0 22px rgba(99, 102, 241, 0.95))
+      drop-shadow(0 0 32px rgba(56, 189, 248, 0.72))
+      brightness(1.14)
+      saturate(1.22);
+  }
+  50% {
+    filter: drop-shadow(0 0 16px rgba(56, 189, 248, 1))
+      drop-shadow(0 0 28px rgba(251, 191, 36, 1))
+      drop-shadow(0 0 40px rgba(168, 85, 247, 0.82))
+      brightness(1.28)
+      saturate(1.32);
+  }
+}
+
+@keyframes rpgSpinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes rpgSpinReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes rpgItemHover {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-2.5px) scale(1.03); }
+}
+
+@keyframes rpgItemMythicHover {
+  0%, 100% { transform: translateY(0px) scale(1.02); }
+  50% { transform: translateY(-3.5px) scale(1.07); }
+}
+
+@keyframes rpgSparkRise {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.3);
+  }
+}
+
+@keyframes rpgBloomPulse {
+  0%, 100% { opacity: 0.65; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+
+/* Tier 0 (+0~+2): clean base */
+.rpg-upgrade-img-0 {
+  filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.22));
+}
+/* Tier 1 (+3~+4): vivid sapphire aura */
+.rpg-upgrade-img-1 {
+  filter: drop-shadow(0 0 7px rgba(56, 189, 248, 0.85))
+    drop-shadow(0 0 14px rgba(14, 165, 233, 0.55))
+    brightness(1.04);
+}
+/* Tier 2 (+5~+6): intense indigo + cyan dual aura */
+.rpg-upgrade-img-2 {
+  filter: drop-shadow(0 0 9px rgba(99, 102, 241, 0.92))
+    drop-shadow(0 0 18px rgba(56, 189, 248, 0.78))
+    brightness(1.09)
+    saturate(1.12);
+  animation: rpgItemHover 2.8s ease-in-out infinite;
+}
+/* Tier 3 (+7~+8): static gold+sapphire glow + transform-only hover */
+.rpg-upgrade-img-3 {
+  filter: drop-shadow(0 0 9px rgba(251, 191, 36, 0.85))
+    drop-shadow(0 0 18px rgba(56, 189, 248, 0.62))
+    brightness(1.08)
+    saturate(1.15);
+  animation: rpgItemHover 2.4s ease-in-out infinite;
+}
+/* Tier 4 (+9~+10): static mythic glow + transform-only hover */
+.rpg-upgrade-img-4 {
+  filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.95))
+    drop-shadow(0 0 22px rgba(99, 102, 241, 0.82))
+    brightness(1.16)
+    saturate(1.24);
+  animation: rpgItemMythicHover 2s ease-in-out infinite;
+}
+
+.rpg-slot-tier-1 {
+  box-shadow:
+    inset 0 0 14px rgba(56, 189, 248, 0.32),
+    0 0 12px rgba(56, 189, 248, 0.28);
+}
+
+.rpg-slot-tier-2 {
+  box-shadow:
+    inset 0 0 18px rgba(99, 102, 241, 0.42),
+    0 0 16px rgba(56, 189, 248, 0.42);
+}
+
+.rpg-slot-tier-3 {
+  box-shadow:
+    inset 0 0 22px rgba(251, 191, 36, 0.45),
+    0 0 20px rgba(251, 191, 36, 0.45),
+    0 0 32px rgba(56, 189, 248, 0.3);
+}
+
+.rpg-slot-tier-4 {
+  box-shadow:
+    inset 0 0 26px rgba(251, 191, 36, 0.65),
+    0 0 26px rgba(251, 191, 36, 0.65),
+    0 0 42px rgba(99, 102, 241, 0.55);
+}
+
+.rpg-sunburst-layer {
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(251, 191, 36, 0.38) 0deg 12deg,
+    rgba(56, 189, 248, 0) 12deg 30deg,
+    rgba(56, 189, 248, 0.32) 30deg 42deg,
+    rgba(168, 85, 247, 0) 42deg 60deg
+  );
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0) 72%);
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0) 72%);
+  animation: rpgSpinReverse 7s linear infinite;
+}
+
+.rpg-mythic-bloom {
+  position: absolute;
+  inset: -10px;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  background: radial-gradient(
+    circle,
+    rgba(251, 191, 36, 0.56) 0%,
+    rgba(99, 102, 241, 0.38) 38%,
+    rgba(56, 189, 248, 0.14) 62%,
+    rgba(56, 189, 248, 0) 78%
+  );
+  animation: rpgBloomPulse 1.8s ease-in-out infinite;
+}
+
+.rpg-mythic-bloom-gold {
+  background: radial-gradient(
+    circle,
+    rgba(251, 191, 36, 0.44) 0%,
+    rgba(56, 189, 248, 0.24) 45%,
+    rgba(56, 189, 248, 0) 76%
+  );
+}
+
+.rpg-sheen-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.rpg-sheen-layer::after {
+  content: "";
+  position: absolute;
+  top: -25%;
+  bottom: -25%;
+  width: 52%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: rpgSheenSweep 2.6s ease-in-out infinite;
+}
+
+.rpg-sheen-fast::after {
+  animation-duration: 1.8s;
+}
+
+.rpg-mythic-ring {
+  position: absolute;
+  inset: -2.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from 0deg,
+    rgba(251, 191, 36, 1),
+    rgba(56, 189, 248, 1),
+    rgba(168, 85, 247, 1),
+    rgba(251, 191, 36, 1)
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  padding: 2.5px;
+  animation: rpgSpinSlow 4.2s linear infinite;
+}
+
+.rpg-mythic-ring-max {
+  inset: -3.5px;
+  padding: 3px;
+  animation-duration: 2.5s;
+}
+
+.rpg-spark {
+  position: absolute;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 15;
+  animation: rpgSparkRise 1.8s ease-out infinite;
+}
+
+.rpg-spark-gold {
+  background: #fde047;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 1), 0 0 14px rgba(250, 204, 21, 0.9);
+}
+
+.rpg-spark-cyan {
+  background: #7dd3fc;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 1), 0 0 14px rgba(56, 189, 248, 0.9);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn-press,
   .hover-lift {
@@ -389,7 +711,18 @@ body {
   .animate-sheet-in,
   .animate-scrim-in,
   .animate-toast-in,
-  .animate-chest-shake {
+  .animate-chest-shake,
+  .animate-rpg-float,
+  .animate-rpg-hit,
+  .animate-rpg-dmg,
+  .rpg-upgrade-img-2,
+  .rpg-upgrade-img-3,
+  .rpg-upgrade-img-4,
+  .rpg-sunburst-layer,
+  .rpg-mythic-bloom,
+  .rpg-sheen-layer::after,
+  .rpg-mythic-ring,
+  .rpg-spark {
     animation: none !important;
   }
 }

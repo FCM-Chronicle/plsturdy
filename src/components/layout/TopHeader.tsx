@@ -6,7 +6,6 @@ import {
   isAfterMidnightBeforeReset,
 } from '../../utils/dateUtils';
 import { GAME_ASSETS } from '../common/ItemIcon';
-import GlassSurface from '../common/GlassSurface';
 
 interface TopHeaderProps {
   businessDate: string;
@@ -56,22 +55,8 @@ export const TopHeader = memo(function TopHeader({
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 safe-top px-4 pb-2 flex justify-center">
-      <GlassSurface
-        width="100%"
-        height="auto"
-        borderRadius={26}
-        tint="auto"
-        tintOpacity={0.22}
-        frost={8}
-        refraction={1.1}
-        depth={20}
-        shine={1.15}
-        shadow={0.55}
-        interactive={false}
-        style={{ maxWidth: '36rem' }}
-      >
-        <div className="w-full px-3.5 py-2.5 flex items-center justify-between gap-3">
+    <header data-glass-ignore="" className="sticky top-0 z-30 safe-top px-4 pb-2 flex justify-center">
+      <div className="apple-glass w-full max-w-xl rounded-[26px] px-3.5 py-2.5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-full bg-[var(--surface-secondary)] flex items-center justify-center shrink-0 overflow-hidden">
             <img
@@ -153,8 +138,7 @@ export const TopHeader = memo(function TopHeader({
             <Settings className="w-[19px] h-[19px]" strokeWidth={1.85} />
           </button>
         </div>
-        </div>
-      </GlassSurface>
+      </div>
     </header>
   );
 });
