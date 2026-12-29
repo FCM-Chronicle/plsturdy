@@ -318,10 +318,12 @@ export function usePlsSturdyStore() {
 
         const nextCompleted = !targetEntry.isCompleted;
         const nextAmount = nextCompleted ? targetEntry.targetAmount : 0;
-        const amountDelta = nextAmount - targetEntry.completedAmount;
+        const prevAwarded = targetEntry.maxAwardedAmount ?? targetEntry.completedAmount;
+        const nextAwarded = Math.max(prevAwarded, nextAmount);
+        const newlyEarned = nextAwarded - prevAwarded;
         const targetSub = prev.subjects.find((s) => s.id === subjectId);
         const coinPerUnit = targetSub?.type === 'lecture' ? COIN_PER_LECTURE_UNIT : COIN_PER_WORKBOOK_UNIT;
-        const nextCoins = Math.max(0, (prev.coins ?? 0) + amountDelta * coinPerUnit);
+        const nextCoins = (prev.coins ?? 0) + newlyEarned * coinPerUnit;
 
         const nextEntries = rec.entries.map((entry, i) =>
           i === idx
@@ -329,6 +331,7 @@ export function usePlsSturdyStore() {
                 ...entry,
                 isCompleted: nextCompleted,
                 completedAmount: nextAmount,
+                maxAwardedAmount: nextAwarded,
               }
             : entry,
         );
@@ -371,16 +374,20 @@ export function usePlsSturdyStore() {
         if (current.isShielded || current.isDeferred) return prev;
 
         const nextAmount = Math.max(0, Math.min(current.targetAmount, current.completedAmount + delta));
-        const actualDelta = nextAmount - current.completedAmount;
+        const prevAwarded = current.maxAwardedAmount ?? current.completedAmount;
+        const nextAwarded = Math.max(prevAwarded, nextAmount);
+        const newlyEarned = nextAwarded - prevAwarded;
         const targetSub = prev.subjects.find((s) => s.id === subjectId);
         const coinPerUnit = targetSub?.type === 'lecture' ? COIN_PER_LECTURE_UNIT : COIN_PER_WORKBOOK_UNIT;
-        const nextCoins = Math.max(0, (prev.coins ?? 0) + actualDelta * coinPerUnit);
+        const nextCoins = (prev.coins ?? 0) + newlyEarned * coinPerUnit;
 
         const wasCompleted = current.isCompleted;
         const nextCompleted = nextAmount >= current.targetAmount;
 
         const nextEntries = rec.entries.map((entry, i) =>
-          i === idx ? { ...entry, completedAmount: nextAmount, isCompleted: nextCompleted } : entry,
+          i === idx
+            ? { ...entry, completedAmount: nextAmount, maxAwardedAmount: nextAwarded, isCompleted: nextCompleted }
+            : entry,
         );
 
         let nextSubjects = prev.subjects;

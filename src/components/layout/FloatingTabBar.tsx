@@ -1,11 +1,12 @@
 import { memo, useCallback } from 'react';
-import { BarChart3, CalendarRange, CheckCircle2, Package } from 'lucide-react';
+import { BarChart3, CalendarRange, CheckCircle2, Package, Plus } from 'lucide-react';
 import type { TabKey } from '../../types';
 import GlassSurface, { GlassLens } from '../common/GlassSurface';
 
 interface FloatingTabBarProps {
   activeTab: TabKey;
   onChangeTab: (tab: TabKey) => void;
+  onAddClick: () => void;
   inventoryCount: number;
   chestReady: boolean;
 }
@@ -20,6 +21,7 @@ const TABS: Array<{ key: TabKey; label: string; icon: typeof CheckCircle2 }> = [
 export const FloatingTabBar = memo(function FloatingTabBar({
   activeTab,
   onChangeTab,
+  onAddClick,
   inventoryCount,
   chestReady,
 }: FloatingTabBarProps) {
@@ -99,31 +101,42 @@ export const FloatingTabBar = memo(function FloatingTabBar({
       aria-label="주요 메뉴"
       className="fixed bottom-0 left-0 right-0 z-30 safe-bottom px-4 pointer-events-none flex justify-center"
     >
-      <GlassSurface
-        width="100%"
-        height={62}
-        borderRadius={31}
-        tint="auto"
-        tintOpacity={0.22}
-        frost={6}
-        refraction={1.25}
-        depth={22}
-        dispersion={0.35}
-        shine={1.25}
-        shadow={0.65}
-        className="pointer-events-auto"
-        style={{ maxWidth: '28rem' }}
-      >
-        {renderTabItems(false)}
-        <GlassLens
-          control="tabs"
-          value={activeIndex}
+      <div className="w-full max-w-md flex items-center gap-2.5">
+        <GlassSurface
+          width="100%"
+          height={62}
+          borderRadius={31}
+          tint="auto"
+          tintOpacity={0.22}
+          frost={4}
+          refraction={0.7}
+          depth={14}
+          dispersion={0}
+          shine={1.15}
+          shadow={0.5}
+          className="pointer-events-auto flex-1 min-w-0"
+        >
+          {renderTabItems(false)}
+          <GlassLens
+            control="tabs"
+            value={activeIndex}
           tint="auto"
           onChange={handleLensChange}
         >
           {renderTabItems(true)}
         </GlassLens>
-      </GlassSurface>
+        </GlassSurface>
+
+        <button
+          type="button"
+          onClick={onAddClick}
+          aria-label="새 과목 추가"
+          title="새 과목 추가"
+          className="pointer-events-auto btn-press hover-accent w-[62px] h-[62px] rounded-full bg-[var(--accent)] text-white flex items-center justify-center shrink-0 shadow-[0_8px_24px_rgba(0,0,0,0.22)] cursor-pointer border-0"
+        >
+          <Plus className="w-7 h-7" strokeWidth={2.4} />
+        </button>
+      </div>
     </nav>
   );
 });

@@ -5,9 +5,11 @@ import {
   Check,
   Flame,
   Minus,
+  Pencil,
   Plus,
   RotateCcw,
   Shield,
+  Trash2,
   Video,
 } from 'lucide-react';
 import type { DailyTaskEntry, SubjectTask } from '../../types';
@@ -21,6 +23,8 @@ interface TaskCardProps {
   onAdjustProgress: (subjectId: string, delta: number) => void;
   onUseShield: (subjectId: string) => void;
   onUseDefer: (subjectId: string) => void;
+  onEdit: (subject: SubjectTask) => void;
+  onDelete: (subject: SubjectTask) => void;
 }
 
 export const TaskCard = memo(function TaskCard({
@@ -32,6 +36,8 @@ export const TaskCard = memo(function TaskCard({
   onAdjustProgress,
   onUseShield,
   onUseDefer,
+  onEdit,
+  onDelete,
 }: TaskCardProps) {
   const unit = subject.type === 'lecture' ? '강' : '문제';
   const ratio = entry.targetAmount > 0 ? Math.min(100, Math.round((entry.completedAmount / entry.targetAmount) * 100)) : 0;
@@ -107,12 +113,32 @@ export const TaskCard = memo(function TaskCard({
               )}
             </div>
 
-            <div className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--label-secondary)] shrink-0 tabular-nums">
-              <Flame
-                className={`w-3.5 h-3.5 ${subject.currentStreak > 0 ? 'text-[var(--system-orange)]' : 'text-[var(--label-tertiary)]'}`}
-                strokeWidth={2.2}
-              />
-              {subject.currentStreak}일
+            <div className="inline-flex items-center gap-1.5 shrink-0">
+              <div className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--label-secondary)] tabular-nums">
+                <Flame
+                  className={`w-3.5 h-3.5 ${subject.currentStreak > 0 ? 'text-[var(--system-orange)]' : 'text-[var(--label-tertiary)]'}`}
+                  strokeWidth={2.2}
+                />
+                {subject.currentStreak}일
+              </div>
+              <button
+                type="button"
+                onClick={() => onEdit(subject)}
+                aria-label={`${subject.name} 수정`}
+                title="수정"
+                className="btn-press w-7 h-7 rounded-full flex items-center justify-center text-[var(--label-tertiary)] hover:text-[var(--label-primary)] hover:bg-[var(--surface-secondary)] cursor-pointer border-0 bg-transparent"
+              >
+                <Pencil className="w-3.5 h-3.5" strokeWidth={2.1} />
+              </button>
+              <button
+                type="button"
+                onClick={() => onDelete(subject)}
+                aria-label={`${subject.name} 삭제`}
+                title="삭제"
+                className="btn-press w-7 h-7 rounded-full flex items-center justify-center text-[var(--label-tertiary)] hover:text-[var(--system-red)] hover:bg-[var(--system-red-soft)] cursor-pointer border-0 bg-transparent"
+              >
+                <Trash2 className="w-3.5 h-3.5" strokeWidth={2.1} />
+              </button>
             </div>
           </div>
 

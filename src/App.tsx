@@ -8,11 +8,13 @@ import { PlanView } from './components/plan/PlanView';
 import { InventoryView } from './components/inventory/InventoryView';
 import { StatsView } from './components/stats/StatsView';
 import { SettingsDrawer } from './components/settings/SettingsDrawer';
+import { SubjectFormModal } from './components/plan/SubjectFormModal';
 
 export default function App() {
   const store = usePlsSturdyStore();
   const [activeTab, setActiveTab] = useState<TabKey>('today');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [addSubjectOpen, setAddSubjectOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window === 'undefined') return 'light';
@@ -80,6 +82,8 @@ export default function App() {
             onUseDefer={store.useDeferTicket}
             onActivateBooster={store.activateDoubleBooster}
             onAddSubject={store.addSubject}
+            onUpdateSubject={store.updateSubject}
+            onDeleteSubject={store.deleteSubject}
             onGoPlan={goPlan}
             onToast={showToast}
           />
@@ -127,8 +131,19 @@ export default function App() {
       <FloatingTabBar
         activeTab={activeTab}
         onChangeTab={setActiveTab}
+        onAddClick={() => setAddSubjectOpen(true)}
         inventoryCount={store.totalInventoryCount}
         chestReady={store.canClaimChest}
+      />
+
+      <SubjectFormModal
+        open={addSubjectOpen}
+        editing={null}
+        onClose={() => setAddSubjectOpen(false)}
+        onSave={(input) => {
+          store.addSubject(input);
+          showToast(`[${input.name}] 학습이 추가되었습니다.`);
+        }}
       />
 
       <SettingsDrawer

@@ -27,6 +27,7 @@ export interface DailyTaskEntry {
   subjectId: string;
   targetAmount: number;
   completedAmount: number;
+  maxAwardedAmount?: number; // 코인이 이미 지급된 최대 수량 (체크 취소/재체크 코인 복사 방지)
   isCompleted: boolean;
   isShielded?: boolean; // 1과목 쉴드 사용 여부
   isDeferred?: boolean; // 이월권 사용 여부

@@ -35,6 +35,8 @@ interface TodayViewProps {
   onUseDefer: (subjectId: string) => { ok: boolean; message: string };
   onActivateBooster: () => { ok: boolean; message: string };
   onAddSubject: (input: SubjectInput) => void;
+  onUpdateSubject: (subjectId: string, input: SubjectInput) => void;
+  onDeleteSubject: (subjectId: string) => void;
   onGoPlan: () => void;
   onToast: (message: string) => void;
 }
@@ -58,11 +60,29 @@ export function TodayView({
   onUseDefer,
   onActivateBooster,
   onAddSubject,
+  onUpdateSubject,
+  onDeleteSubject,
   onGoPlan,
   onToast,
 }: TodayViewProps) {
   const [chestResult, setChestResult] = useState<ChestOpenResult | null>(null);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
+  const [editingSubject, setEditingSubject] = useState<SubjectTask | null>(null);
+  const handleEditSubject = useCallback((sub: SubjectTask) => {
+    setEditingSubject(sub);
+    setAddSheetOpen(true);
+  }, []);
+
+  const handleDeleteSubject = useCallback(
+    (sub: SubjectTask) => {
+      if (window.confirm(`[${sub.name}] 과목을 삭제할까요?`)) {
+        onDeleteSubject(sub.id);
+        onToast(`[${sub.name}] 과목이 삭제되었습니다.`);
+      }
+    },
+    [onDeleteSubject, onToast],
+  );
+
   const [questsModalOpen, setQuestsModalOpen] = useState(false);
 
   const subjectMap = useMemo(() => {
@@ -279,6 +299,8 @@ export function TodayView({
               onAdjustProgress={onAdjustProgress}
               onUseShield={handleUseShield}
               onUseDefer={handleUseDefer}
+              onEdit={handleEditSubject}
+              onDelete={handleDeleteSubject}
             />
           ))
         )}
@@ -324,11 +346,20 @@ export function TodayView({
 
       <SubjectFormModal
         open={addSheetOpen}
-        editing={null}
-        onClose={() => setAddSheetOpen(false)}
+        editing={editingSubject}
+        onClose={() => {
+          setAddSheetOpen(false);
+          setEditingSubject(null);
+        }}
         onSave={(input) => {
-          onAddSubject(input);
-          onToast(`[${input.name}] 학습이 추가되었습니다.`);
+          if (editingSubject) {
+            onUpdateSubject(editingSubject.id, input);
+            onToast(`[${input.name}] 과목이 수정되었습니다.`);
+          } else {
+            onAddSubject(input);
+            onToast(`[${input.name}] 학습이 추가되었습니다.`);
+          }
+          setEditingSubject(null);
         }}
       />
     </div>
