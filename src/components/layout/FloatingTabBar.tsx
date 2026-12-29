@@ -42,7 +42,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
         const active = activeTab === key;
         const badgeColor = active || selectedLayer
           ? 'bg-[var(--accent)] text-white'
-          : 'bg-[var(--label-primary)] text-white';
+          : 'bg-[var(--label-primary)] text-[var(--surface-elevated)]';
 
         const inner = (
           <>
@@ -103,14 +103,14 @@ export const FloatingTabBar = memo(function FloatingTabBar({
         width="100%"
         height={62}
         borderRadius={31}
-        tint="#8e95a0"
-        tintOpacity={0.38}
-        frost={8}
-        refraction={1.15}
+        tint="auto"
+        tintOpacity={0.22}
+        frost={6}
+        refraction={1.25}
         depth={22}
-        dispersion={0.45}
-        shine={1.2}
-        shadow={0.75}
+        dispersion={0.35}
+        shine={1.25}
+        shadow={0.65}
         className="pointer-events-auto"
         style={{ maxWidth: '28rem' }}
       >
@@ -118,7 +118,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
         <GlassLens
           control="tabs"
           value={activeIndex}
-          tint="rgba(255, 255, 255, 0.42)"
+          tint="auto"
           onChange={handleLensChange}
         >
           {renderTabItems(true)}

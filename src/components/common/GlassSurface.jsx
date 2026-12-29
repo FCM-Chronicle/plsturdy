@@ -14,7 +14,7 @@ import {
 import './GlassSurface.css';
 const MAX_PIECES = 16;
 const MAX_ITEMS = 8;
-const MAX_PIXELS = 2.0e6;
+const MAX_PIXELS = 8.4e6;
 const UNIT = [1, 0, 0, 1];
 const PACES = [1, 2, 3, 4];
 
@@ -3799,20 +3799,11 @@ const openPage = root => {
     ['pointerover', onHover]
   ];
   events.forEach(([name, run]) => root.addEventListener(name, run, { capture: true, passive: true }));
-  const watcher = new MutationObserver(records => {
-    const light = records.every(isLight);
-    if (
-      light &&
-      records.every(record => {
-        const node = record.target instanceof Element ? record.target : record.target?.parentElement;
-        const content = node?.closest?.('.glass-surface__content');
-        return content && !content.querySelector('.glass-surface__lens');
-      })
-    ) {
-      return;
-    }
-    notice(page, new Set(records.map(record => record.target)), { light });
-  });
+  const watcher = new MutationObserver(records =>
+    notice(page, new Set(records.map(record => record.target)), {
+      light: records.every(isLight)
+    })
+  );
   watcher.observe(root, { subtree: true, childList: true, characterData: true, attributes: true });
   const sizes = new ResizeObserver(onRefresh);
   sizes.observe(root);
@@ -4592,7 +4583,7 @@ const update = (stage, now) => {
   let busy = false;
   if (engine.steady) tunePace(now, now - engine.time);
   engine.time = now;
-  engine.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  engine.dpr = Math.min(window.devicePixelRatio || 1, 3);
   engine.turns.clear();
   engine.resting = performance.now() < engine.due;
   engine.spent = 0;
@@ -4740,7 +4731,7 @@ const watchDrift = () => {
       }
     }
     if (due) wake();
-  }, 750);
+  }, 240);
   return () => clearInterval(beat);
 };
 

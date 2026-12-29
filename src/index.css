@@ -111,8 +111,22 @@ body {
   line-height: 1.47;
   color: var(--label-primary);
   background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(at 14% 8%, rgb(125 211 252 / 0.55) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgb(165 180 252 / 0.55) 0px, transparent 48%),
+    radial-gradient(at 78% 88%, rgb(110 231 183 / 0.42) 0px, transparent 46%),
+    radial-gradient(at 18% 92%, rgb(224 231 255 / 0.65) 0px, transparent 55%);
+  background-attachment: fixed;
   overflow-x: hidden;
   position: relative;
+}
+
+:root[data-theme="dark"] body {
+  background-image:
+    radial-gradient(at 14% 8%, rgb(14 165 233 / 0.24) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgb(99 102 241 / 0.24) 0px, transparent 48%),
+    radial-gradient(at 78% 88%, rgb(16 185 129 / 0.16) 0px, transparent 46%),
+    radial-gradient(at 18% 92%, rgb(30 41 59 / 0.45) 0px, transparent 55%);
 }
 
 /*
