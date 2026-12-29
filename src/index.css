@@ -1,0 +1,406 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  /* Apple SF Pro optical font stack + Korean fallback */
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+
+  /* Semantic Light Tokens (Toned-down cool canvas for glass contrast) */
+  --bg-canvas: #dbe6f5;
+  --surface-elevated: #ffffff;
+  --surface-secondary: #f2f2f7;
+  --surface-tertiary: #e5e5ea;
+  --surface-grouped: #f7f7fa;
+
+  --label-primary: #1c1c1e;
+  --label-secondary: #636366;
+  --label-tertiary: #8e8e93;
+
+  --border-subtle: rgb(60 60 67 / 0.12);
+  --border-strong: rgb(60 60 67 / 0.24);
+  --separator: rgb(60 60 67 / 0.12);
+
+  /* Single Primary Accent + Semantic System Colors */
+  --accent: #007aff;
+  --accent-hover: #0066d6;
+  --accent-soft: rgb(0 122 255 / 0.12);
+  --system-green: #34c759;
+  --system-green-soft: rgb(52 199 89 / 0.14);
+  --system-orange: #ff9500;
+  --system-orange-soft: rgb(255 149 0 / 0.14);
+  --system-indigo: #5856d6;
+  --system-indigo-soft: rgb(88 86 214 / 0.12);
+  --system-red: #ff3b30;
+  --system-red-soft: rgb(255 59 48 / 0.12);
+
+  /* Elevation (content layer — subtle, never heavy drop shadows) */
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.04), 0 0 0 0.5px var(--border-subtle);
+  --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.18), 0 0 0 0.5px var(--border-subtle);
+
+  /* Exact Apple Cubic-Bezier Motion Fallbacks */
+  --ease-apple-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-apple-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-apple-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-apple-icon: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg-canvas: #070b14;
+    --surface-elevated: #1c1c1e;
+    --surface-secondary: #2c2c2e;
+    --surface-tertiary: #3a3a3c;
+    --surface-grouped: #141416;
+
+    --label-primary: #f5f5f7;
+    --label-secondary: #aeaeb2;
+    --label-tertiary: #8e8e93;
+
+    --border-subtle: rgb(255 255 255 / 0.12);
+    --border-strong: rgb(255 255 255 / 0.24);
+    --separator: rgb(84 84 88 / 0.65);
+
+    --accent: #0a84ff;
+    --accent-hover: #409cff;
+    --accent-soft: rgb(10 132 255 / 0.18);
+    --system-green: #30d158;
+    --system-green-soft: rgb(48 209 88 / 0.18);
+    --system-orange: #ff9f0a;
+    --system-orange-soft: rgb(255 159 10 / 0.18);
+    --system-indigo: #5e5ce6;
+    --system-indigo-soft: rgb(94 92 230 / 0.20);
+    --system-red: #ff453a;
+    --system-red-soft: rgb(255 69 58 / 0.18);
+
+    --shadow-card: 0 0 0 0.5px var(--border-subtle);
+    --shadow-modal: 0 28px 72px rgb(0 0 0 / 0.55), 0 0 0 0.5px var(--border-strong);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+.theme-transitioning,
+.theme-transitioning *,
+.theme-transitioning *::before,
+.theme-transitioning *::after {
+  transition:
+    background-color 360ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 320ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 360ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 360ms cubic-bezier(0.23, 1, 0.32, 1),
+    fill 320ms cubic-bezier(0.23, 1, 0.32, 1),
+    stroke 320ms cubic-bezier(0.23, 1, 0.32, 1) !important;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-size: 17px;
+  line-height: 1.47;
+  color: var(--label-primary);
+  background-color: var(--bg-canvas);
+  overflow-x: hidden;
+  position: relative;
+}
+
+/*
+ * Production 3-Tier Web Liquid Glass Recipe (Floating Chrome ONLY)
+ * NEVER use .apple-glass on content cards, list rows, or page backgrounds.
+ * NEVER nest .apple-glass inside a parent with opacity < 1, filter, mask,
+ * clip-path, mix-blend-mode, or another backdrop-filter.
+ */
+
+/* Tier 0: Solid readable baseline */
+.apple-glass {
+  background: rgb(28 28 32 / 0.94);
+  border: 0.5px solid rgb(255 255 255 / 0.14);
+  border-radius: 9999px;
+}
+
+/* Tier 1: Cross-browser Liquid Glass (low blur + high saturate + specular rim) */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .apple-glass {
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.56) 0%,
+      rgb(255 255 255 / 0.40) 100%
+    );
+    -webkit-backdrop-filter: blur(10px) saturate(180%);
+    backdrop-filter: blur(10px) saturate(180%);
+    border: 0.5px solid rgb(255 255 255 / 0.78);
+    box-shadow:
+      inset 0 1.5px 0 rgb(255 255 255 / 0.92),
+      inset 0 -0.5px 0 rgb(255 255 255 / 0.35),
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.42),
+      0 10px 30px rgb(0 0 0 / 0.10),
+      0 2px 6px rgb(0 0 0 / 0.05);
+  }
+
+  :root[data-theme="dark"] .apple-glass {
+      background: linear-gradient(
+        180deg,
+        rgb(44 44 48 / 0.54) 0%,
+        rgb(24 24 28 / 0.44) 100%
+      );
+      border: 0.5px solid rgb(255 255 255 / 0.24);
+      box-shadow:
+        inset 0 1.5px 0 rgb(255 255 255 / 0.38),
+        inset 0 -0.5px 0 rgb(255 255 255 / 0.08),
+        inset 0 0 0 0.5px rgb(255 255 255 / 0.14),
+        0 12px 32px rgb(0 0 0 / 0.42);
+  }
+}
+
+/* Accessibility overrides always win (include prefers-contrast for Safari) */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .apple-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-strong);
+  }
+}
+
+/*
+ * Content Card Liquid Glass (explicitly requested by user)
+ * Note: .surface-inset inside cards intentionally omits backdrop-filter to avoid nested blur.
+ */
+.surface-card {
+  corner-shape: squircle;
+  background: rgb(255 255 255 / 0.86);
+  border: 0.5px solid rgb(255 255 255 / 0.78);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.90),
+    0 6px 22px rgb(15 40 80 / 0.08),
+    0 1px 3px rgb(15 40 80 / 0.04);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .surface-card {
+    background: linear-gradient(
+      165deg,
+      rgb(255 255 255 / 0.58) 0%,
+      rgb(255 255 255 / 0.36) 100%
+    );
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    backdrop-filter: blur(12px) saturate(180%);
+    border: 0.5px solid rgb(255 255 255 / 0.82);
+    box-shadow:
+      inset 0 1.5px 0 rgb(255 255 255 / 0.92),
+      inset 0 -0.5px 0 rgb(255 255 255 / 0.35),
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.42),
+      0 10px 28px rgb(15 40 80 / 0.10),
+      0 2px 6px rgb(15 40 80 / 0.04);
+  }
+}
+
+.surface-inset {
+  background-color: rgb(255 255 255 / 0.38);
+  border: 0.5px solid rgb(255 255 255 / 0.55);
+}
+
+:root[data-theme="dark"] .surface-card {
+    background: rgb(24 28 38 / 0.86);
+    border: 0.5px solid rgb(255 255 255 / 0.16);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
+      0 8px 26px rgb(0 0 0 / 0.38);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :root[data-theme="dark"] .surface-card {
+      background: linear-gradient(
+        165deg,
+        rgb(40 48 68 / 0.50) 0%,
+        rgb(18 22 34 / 0.38) 100%
+      );
+      -webkit-backdrop-filter: blur(12px) saturate(180%);
+      backdrop-filter: blur(12px) saturate(180%);
+      border: 0.5px solid rgb(255 255 255 / 0.22);
+      box-shadow:
+        inset 0 1.5px 0 rgb(255 255 255 / 0.30),
+        inset 0 -0.5px 0 rgb(255 255 255 / 0.08),
+        inset 0 0 0 0.5px rgb(255 255 255 / 0.10),
+        0 12px 30px rgb(0 0 0 / 0.42);
+  }
+}
+
+:root[data-theme="dark"] .surface-inset {
+  background-color: rgb(255 255 255 / 0.08);
+  border: 0.5px solid rgb(255 255 255 / 0.12);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .surface-card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-strong);
+  }
+}
+
+.surface-modal {
+  corner-shape: squircle;
+  background-color: var(--surface-elevated);
+  border: 0.5px solid var(--border-subtle);
+  box-shadow: var(--shadow-modal);
+}
+
+.scrim-overlay {
+  background-color: rgb(0 0 0 / 0.36);
+}
+
+/* Semantic ink & button helpers */
+.btn-press {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease-out, background-color 150ms ease-out, opacity 150ms ease-out;
+}
+
+.btn-press:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift {
+    transition: transform 150ms ease-out, background-color 150ms ease-out;
+  }
+  .hover-lift:not(:disabled):hover {
+    transform: scale(1.02);
+  }
+  .hover-tint:not(:disabled):hover {
+    background-color: var(--surface-secondary);
+  }
+  .hover-accent:not(:disabled):hover {
+    background-color: var(--accent-hover);
+  }
+}
+
+.safe-top {
+  padding-top: max(env(safe-area-inset-top), 12px);
+}
+
+.safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 14px);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Apple Motion Keyframes
+ * - Enter scale floor: 0.95 (never scale(0))
+ * - Exits faster than entrances
+ * - Drawers use WWDC sheet easing (0.32, 0.72, 0, 1)
+ */
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-in {
+  animation: modalIn 260ms var(--ease-apple-out) forwards;
+}
+
+@keyframes drawerIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-drawer-in {
+  animation: drawerIn 420ms var(--ease-apple-drawer) forwards;
+}
+
+@keyframes sheetIn {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-in {
+  animation: sheetIn 420ms var(--ease-apple-drawer) forwards;
+}
+
+@keyframes scrimIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-scrim-in {
+  animation: scrimIn 200ms var(--ease-apple-out) forwards;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.animate-toast-in {
+  animation: toastIn 220ms var(--ease-apple-out) forwards;
+}
+
+@keyframes chestShake {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-7deg) scale(1.04); }
+  40% { transform: rotate(7deg) scale(1.06); }
+  60% { transform: rotate(-5deg) scale(1.08); }
+  80% { transform: rotate(5deg) scale(1.04); }
+}
+
+.animate-chest-shake {
+  animation: chestShake 520ms var(--ease-apple-in-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-press,
+  .hover-lift {
+    transition: none !important;
+  }
+  .btn-press:not(:disabled):active,
+  .hover-lift:not(:disabled):hover {
+    transform: none !important;
+  }
+  .animate-modal-in,
+  .animate-drawer-in,
+  .animate-sheet-in,
+  .animate-scrim-in,
+  .animate-toast-in,
+  .animate-chest-shake {
+    animation: none !important;
+  }
+}
